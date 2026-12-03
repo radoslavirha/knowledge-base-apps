@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchWithTimeout } from './fetchWithTimeout.js';
+import { TimeoutFetch } from './TimeoutFetch.js';
 
 /** A fetch that never answers, and rejects with its signal's reason once that aborts. */
 const hanging: typeof fetch = (_input, init) => new Promise((_resolve, reject) => {
     init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
 });
 
-describe('fetchWithTimeout', () => {
+describe('TimeoutFetch.create', () => {
     it('aborts an attempt at its deadline with a TimeoutError, which Octokit retries', async () => {
         expect.assertions(1);
 
-        await expect(fetchWithTimeout(20, hanging)('https://github.test/a')).rejects.toMatchObject({ name: 'TimeoutError' });
+        await expect(TimeoutFetch.create(20, hanging)('https://github.test/a')).rejects.toMatchObject({ name: 'TimeoutError' });
     });
 
     it('gives every attempt a deadline of its own, so a retry does not start already aborted', async () => {
@@ -22,7 +22,7 @@ describe('fetchWithTimeout', () => {
 
             return Promise.resolve(new Response('ok'));
         };
-        const fetch = fetchWithTimeout(20, answering);
+        const fetch = TimeoutFetch.create(20, answering);
 
         await fetch('https://github.test/a');
         await new Promise((resolve) => setTimeout(resolve, 40));
@@ -36,7 +36,7 @@ describe('fetchWithTimeout', () => {
         expect.assertions(1);
 
         const caller = new AbortController();
-        const attempt = fetchWithTimeout(10_000, hanging)('https://github.test/a', { signal: caller.signal });
+        const attempt = TimeoutFetch.create(10_000, hanging)('https://github.test/a', { signal: caller.signal });
 
         caller.abort(new DOMException('The pod is shutting down.', 'AbortError'));
 
@@ -48,7 +48,7 @@ describe('fetchWithTimeout', () => {
 
         const answering = vi.fn<typeof fetch>().mockResolvedValue(new Response('body'));
 
-        const response = await fetchWithTimeout(1000, answering)('https://github.test/a', { method: 'POST', headers: { a: 'b' } });
+        const response = await TimeoutFetch.create(1000, answering)('https://github.test/a', { method: 'POST', headers: { a: 'b' } });
 
         expect(await response.text()).toBe('body');
         expect(answering).toHaveBeenCalledWith('https://github.test/a', expect.objectContaining({ method: 'POST', headers: { a: 'b' } }));
