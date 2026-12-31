@@ -31,7 +31,7 @@ ui/**/*.d.ts
 ui/**/*.tsbuildinfo
 ui/**/src/**/*.js
 
-.agents
+/.agents
 .claude
 .github/instructions
 .github/hooks

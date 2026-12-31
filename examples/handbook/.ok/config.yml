@@ -1,0 +1,12 @@
+content:
+  dir: content
+contentRules:
+  frontmatter:
+    enabled: true                      # off by default
+    schemas:
+      - file: .ok/schemas/note.schema.json
+        appliesTo: "{decisions,rules}/**" # path inside content/, without .md
+        enabled: true
+      - file: .ok/schemas/work.schema.json
+        appliesTo: "{plans,ideas}/**"
+        enabled: true

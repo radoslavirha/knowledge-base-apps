@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["type", "phase"],
+  "properties": {
+    "type": { "enum": ["plan", "idea"] },
+    "phase": { "enum": ["open", "agreed", "building", "shipped", "rejected"] },
+    "after": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
+    "condition": { "type": "string" }
+  }
+}

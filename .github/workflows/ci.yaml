@@ -113,7 +113,7 @@ jobs:
       contents: read
       packages: read
     env:
-      SAMPLE: actions/knowledge-base-actions/example
+      SAMPLE: examples/handbook
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -121,7 +121,7 @@ jobs:
           # The mirror writes the history of the docs.
           fetch-depth: 0
       - name: Remove the roadmap
-        run: rm "$SAMPLE/docs/roadmap.md"
+        run: rm "$SAMPLE/content/roadmap.md"
       - name: Write it again
         uses: ./actions/knowledge-base-actions/run
         with:

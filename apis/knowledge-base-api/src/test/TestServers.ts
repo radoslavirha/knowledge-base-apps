@@ -9,6 +9,9 @@ import { FakeGitHubEndpoint } from './FakeGitHubEndpoint.js';
 import { FakeOllamaEndpoint } from './FakeOllamaEndpoint.js';
 import { FakeSourceAdapterFactory } from './FakeSourceAdapterFactory.js';
 import { CORPUS } from './corpus.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
 import { type MockInstance, vi } from 'vitest';
@@ -68,5 +71,29 @@ export class TestServers {
         const trigger = vi.spyOn(PlatformTest.get<IndexingLoopService>(IndexingLoopService), 'trigger').mockResolvedValue(RunStart.Started);
 
         return { request: SuperTest.agent(PlatformTest.callback()), github, trigger };
+    }
+
+    /**
+     * Boots the server as {@link writable} does, on a repository that holds exactly the files of
+     * `folder`, and indexes it once.
+     */
+    public static async indexedFolder(folder: URL): Promise<WritableServer> {
+        const server = await TestServers.writable();
+        const root = fileURLToPath(folder);
+
+        server.github.files.clear();
+
+        for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+            if (entry.isFile()) {
+                const file = join(entry.parentPath, entry.name);
+
+                server.github.seed(relative(root, file).split(sep).join('/'), readFileSync(file, 'utf-8'));
+            }
+        }
+
+        await PlatformTest.get<PostgresService>(PostgresService).query('TRUNCATE documents CASCADE');
+        await PlatformTest.get<IndexingLoopService>(IndexingLoopService).run({ knowledgeBases: ['development'], full: true, manual: true });
+
+        return server;
     }
 }

@@ -42,7 +42,10 @@ The examples use one knowledge base, `handbook`, and these addresses:
 
 ## 1. The knowledge base repository
 
-Create a repository with at least `kb.yaml` and a content folder:
+Copy [`examples/handbook/`](../examples/handbook/), hidden files included, into a new repository, and put your own documents
+in place of its content. Under `mirror` in its `kb.yaml`, name repositories of your own or remove the block.
+
+Only `kb.yaml` and a content folder are required. What each part does:
 [Building a knowledge base](../apis/knowledge-base-api/docs/building-a-knowledge-base.md).
 
 ## 2. GitHub access

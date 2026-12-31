@@ -6,6 +6,7 @@
 **/.npmrc*
 
 # Read by people and by the tests, by no build
+examples
 **/*.md
 **/*.spec.ts
 **/*.spec.tsx

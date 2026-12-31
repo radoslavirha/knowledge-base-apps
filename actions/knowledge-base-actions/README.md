@@ -17,41 +17,14 @@ One GitHub workflow for knowledge bases of markdown documents. A knowledge base 
 
 A feature without its block is off. A block without a required setting fails the run and names the setting.
 
-[`example/`](example/) is a small knowledge base with both blocks, and [`example/docs/roadmap.md`](example/docs/roadmap.md)
-is its roadmap.
+[`examples/handbook/`](../../examples/handbook/) is a small knowledge base with both blocks, and
+[`content/roadmap.md`](../../examples/handbook/content/roadmap.md) is its roadmap.
 
 ## Usage
 
-Add one workflow to the knowledge base's repository. GitHub reads triggers, permissions and secrets only from there:
-
-```yaml
-name: Knowledge base
-
-on:
-  # Roadmap: the documents or the settings changed.
-  push:
-    branches: [main]
-    paths: ['docs/**', kb.yaml]
-  # Mirror: a source repository says that its docs changed, and a nightly run for a message that got lost.
-  repository_dispatch:
-    types: [source-updated]
-  schedule:
-    - cron: '0 3 * * *'
-  # Everything that is on, by hand.
-  workflow_dispatch:
-    inputs:
-      repos:
-        description: Sources to mirror, separated by spaces (empty = all)
-        default: ''
-
-permissions:
-  contents: write
-  packages: read
-
-jobs:
-  knowledge-base:
-    uses: radoslavirha/knowledge-base-apps/.github/workflows/knowledge-base.yaml@v1
-```
+Copy the [workflow of the example](../../examples/handbook/.github/workflows/knowledge-base.yaml) into the knowledge base's
+repository, and put your content folder in place of `content/**`. GitHub reads triggers, permissions and secrets only from
+there.
 
 The event decides which of the features that are on run:
 
@@ -134,7 +107,7 @@ Each run gets a token for the one repository it copies.
 ## Roadmap
 
 Each document says in its frontmatter what it waits for. The page is generated from that, so nobody maintains it. The
-block names the frontmatter keys and the stages, as in [`example/kb.yaml`](example/kb.yaml):
+block names the frontmatter keys and the stages, as in the [`kb.yaml` of the example](../../examples/handbook/kb.yaml):
 
 | Setting | Description |
 | --- | --- |
@@ -189,11 +162,11 @@ The code of a feature only reads settings and writes files. Checkouts, tokens an
 [shared workflow](../../.github/workflows/knowledge-base.yaml). The actions `run` and `commit` are its steps, not meant to
 be called from outside.
 
-CI also runs both features on `example/`, compares the roadmap with the committed one, and calls the shared workflow. Write
-the roadmap again after a change to it, from this folder:
+CI also runs both features on `examples/handbook/`, compares the roadmap with the committed one, and calls the shared
+workflow. Write the roadmap again after a change to the example, from this folder:
 
 ```bash
-INPUT_COMMAND=roadmap INPUT_PATH=example node src/index.ts
+INPUT_COMMAND=roadmap INPUT_PATH=../../examples/handbook node src/index.ts
 ```
 
 A release is a changeset for `knowledge-base-actions`. It builds no image: after the owner's approval the major tag, such as

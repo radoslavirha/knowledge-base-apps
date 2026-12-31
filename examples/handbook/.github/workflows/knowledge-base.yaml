@@ -1,0 +1,26 @@
+name: Knowledge base
+
+on:
+  # Roadmap: the documents or the settings changed.
+  push:
+    branches: [main]
+    paths: ['content/**', kb.yaml]
+  # Mirror: a source repository says that its docs changed, and a nightly run for a message that got lost.
+  repository_dispatch:
+    types: [source-updated]
+  schedule:
+    - cron: '0 3 * * *'
+  # Everything that is on, by hand.
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: Sources to mirror, separated by spaces (empty = all)
+        default: ''
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  knowledge-base:
+    uses: radoslavirha/knowledge-base-apps/.github/workflows/knowledge-base.yaml@v1

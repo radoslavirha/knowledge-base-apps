@@ -11,6 +11,8 @@ A knowledge base is one git repository. This page covers what goes in it. One fi
 API is the *Adding a git knowledge base* section of the [README](../README.md); every key is in
 [CONFIGURATION.md](../CONFIGURATION.md).
 
+[`examples/handbook/`](../../../examples/handbook/) is a complete one, to copy and change. The tests of the API index it.
+
 ```mermaid
 flowchart TB
     REPO["Knowledge base repo"] --> Y["kb.yaml: id and settings, required, not indexed"]
@@ -161,7 +163,8 @@ Assistants read this file before they write (`conventionsPath` in `kb.yaml`, ser
 - how files are named;
 - what frontmatter each kind of note carries.
 
-It describes the rules; it does not enforce them. Enforcement is the next section.
+The [conventions of the example](../../../examples/handbook/README.md) are one way to do it. The file describes the
+rules; it does not enforce them. Enforcement is the next section.
 
 ## Rules: .ok/config.yml
 
@@ -169,31 +172,11 @@ Optional, recommended. Maps JSON Schemas to folders; the frontmatter of every no
 validate. A write that breaks them is refused. A hand push that breaks them is still indexed, and
 the finding is logged.
 
-```yaml
-content:
-  dir: content
-contentRules:
-  frontmatter:
-    enabled: true                 # off by default
-    schemas:
-      - file: .ok/schemas/note.schema.json
-        appliesTo: "notes/**"     # path inside content/, without .md
-        enabled: true
-```
+The example has a [`.ok/config.yml`](../../../examples/handbook/.ok/config.yml) and two
+[schemas](../../../examples/handbook/.ok/schemas/):
 
-A schema, e.g. `.ok/schemas/note.schema.json`:
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "required": ["type", "date"],
-  "properties": {
-    "type": { "enum": ["decision", "note"] },
-    "date": { "type": "string", "format": "date" }
-  }
-}
-```
+- `contentRules.frontmatter.enabled` is off by default.
+- `appliesTo` matches the path inside the content folder, without `.md`.
 
 Schemas are compiled strictly: a keyword the validator would skip is an error. A mistake in the
 rules never stops indexing; `GET /status` lists it under `rules.errors`. The same files drive
@@ -216,20 +199,8 @@ it copies the chosen docs into `mirror/<repo>/`, started by those repos when the
 nightly as a safety net. Never edit it by hand.
 
 `mirror.root` in `kb.yaml` names the folder. The API ignores `mirror.sources`, the workflow's list of
-repositories and git pathspecs, changelogs included:
-
-```yaml
-mirror:
-  root: mirror/
-  sources:                   # read by the workflow, not by the API
-    - repo: my-service
-      paths:
-        - "README.md"
-        - ":(glob)docs/**/*.md"
-        - ":(glob)apis/*/README.md"
-        - ":(glob)apis/*/CHANGELOG.md"
-        - ":(glob)packages/*/CHANGELOG.md"
-```
+repositories and git pathspecs. The [`kb.yaml` of the example](../../../examples/handbook/kb.yaml) copies
+changelogs too.
 
 ## Roadmap (optional)
 
@@ -247,22 +218,9 @@ other files the skill uses beside it. Keep them in one folder and name it in `kb
 skillsPath: content/.agents/skills/
 ```
 
-```text
-content/.agents/skills/
-└── writing-specs/          # the folder's name is the skill's name
-    ├── SKILL.md
-    └── template.md
-```
-
 `SKILL.md` starts with `name` (lowercase letters, digits and single hyphens, equal to the folder's
-name) and `description` (what the skill does and when to use it):
-
-```markdown
----
-name: writing-specs
-description: Write a spec for this knowledge base. Use before adding a file under content/specs/.
----
-```
+name) and `description` (what the skill does and when to use it), as in the
+[skill of the example](../../../examples/handbook/content/.agents/skills/writing-a-plan/SKILL.md).
 
 The API serves that folder with `GET /skills` and `GET /skills/file` (see *Skills* in the
 [README](../README.md#skills)). It never indexes what is under it and never writes there, so
@@ -287,8 +245,5 @@ A skill created by hand in the editor goes to `content/.agents/skills/` first, t
 
 ## .gitignore
 
-```text
-**/.ok/local/
-**/.ok/worktrees/
-.DS_Store
-```
+Copy the [one of the example](../../../examples/handbook/.gitignore). It leaves out what the OpenKnowledge
+editor keeps for one machine only.
