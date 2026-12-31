@@ -12,7 +12,7 @@ tags: [local-dev, deployment]
 
 - Node.js 24 or newer
 - pnpm 11.26 or newer. CI and the `Dockerfile` install 11
-- Docker, for the tests that start a database
+- Docker, for the tests that start Postgres or nginx
 
 ### Getting started
 

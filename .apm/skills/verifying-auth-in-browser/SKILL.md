@@ -45,7 +45,8 @@ claude-e2e run -- <cmd>
   login happens inside `<cmd>`: `scripts/ui_login.cjs` or `scripts/authentik_token.py`, below.
 - **They go to `E2E_IDP_URL` only.** Both scripts stop when `auth.issuer` in the UI's `config.json` is
   on another host, so a wrong `<ui-base-url>` never receives them. Keep that check in a script of your own.
-- **Never print them.** No `env` or `printenv` under `claude-e2e run`.
+- **Never print them.** No `env` or `printenv` under `claude-e2e run`. In a cloud session never list the environment at
+  all: every command there can read the credentials.
 - **Log in once per run, then reuse** the saved browser session or the token. Authentik accepts each
   30-second TOTP time step once, so a second login inside the same window fails. Both scripts wait for
   a fresh window, which means a login takes up to 30 s.

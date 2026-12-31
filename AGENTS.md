@@ -42,7 +42,7 @@ Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds
 | --- | --- | --- |
 | `pnpm` 11 and Node 24 | everything | `pnpm -v && node -v` |
 | GitHub Packages token in pnpm's global config | `pnpm install`: `@radoslavirha/*` comes from there. Set up once per machine: [Getting started](docs/README.md#getting-started) | `pnpm view @radoslavirha/utils version` |
-| Docker, running | tests of `knowledge-base-api`, unit specs included: they start Postgres | `docker info >/dev/null` |
+| Docker, running | tests of `knowledge-base-api`, unit specs included (Postgres), and of `knowledge-base-ui` (nginx) | `docker info >/dev/null` |
 | `apm` | installing skills and rules | `apm --version` |
 | `gh`, signed in | GitHub | `gh auth status` |
 
