@@ -326,7 +326,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:44b06ad8717ebb8d238c4a4e306ca2d8131c2ff024aff4fead175933cea3c779
+  content_hash: sha256:8ce0959b8ea9d3d6bbc8fe9caf1bcddc2ae6a011375374316de295c62c0bae5b
 - kind: project-relative
   target: claude
   value: .claude/rules/typescript.md
@@ -335,7 +335,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:390dbdf0a70fbb50fa129981ebd97f5dc2c179c046389f07136fa71fe96048a7
+  content_hash: sha256:4e6cae92265324b7a4b47734e1bccc51ace6ae95a3495b5963dd6eb89e493c52
 - kind: project-relative
   target: claude
   value: .claude/rules/ui-design.md
@@ -767,7 +767,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:cab6b2409c55873a281b0f5fdb04d2e9b44d5c3ce8e65efb6c1edf51d4cc6c36
+  content_hash: sha256:07bfc2f93f130ca656b24d3f52e28fbe2b8f4f0fedb31d1edc0be7efd7ddc90a
 - kind: project-relative
   target: claude
   value: .claude/skills/verifying-auth-in-browser/scripts/authentik_token.py
@@ -806,12 +806,12 @@ local_deployed_file_hashes:
   .claude/rules/react-testing.md: sha256:0193b728018e1b6d1ce40c3b68918a87d6953727bfe7e217d3f25f720c3854e6
   .claude/rules/react-ui.md: sha256:f06e2b3532818dc162b41bc18dc4499a48f8c940d4a5f02c9833932dc4d7c25f
   .claude/rules/tsed-api.md: sha256:c5e66a59b31a8ca33f2d6a1601f454f047a87b5bde8c6075e7387f365d53d2ca
-  .claude/rules/tsed-testing.md: sha256:44b06ad8717ebb8d238c4a4e306ca2d8131c2ff024aff4fead175933cea3c779
-  .claude/rules/typescript.md: sha256:390dbdf0a70fbb50fa129981ebd97f5dc2c179c046389f07136fa71fe96048a7
+  .claude/rules/tsed-testing.md: sha256:8ce0959b8ea9d3d6bbc8fe9caf1bcddc2ae6a011375374316de295c62c0bae5b
+  .claude/rules/typescript.md: sha256:4e6cae92265324b7a4b47734e1bccc51ace6ae95a3495b5963dd6eb89e493c52
   .claude/rules/ui-design.md: sha256:6b75d7053d0cc298000936763521fbca1b945d728e9267d76a353ad339e84196
   .claude/skills/instrumenting-entry-points/SKILL.md: sha256:a5b5993be89ee8c219a630820bc6ba1e17322792beb63384a5b9ed54e59b06a3
   .claude/skills/updating-docs/SKILL.md: sha256:805fcc116d018b40a936f1e1191b52c6df8c09e1377057f285b86882b959a828
   .claude/skills/updating-docs/evals/evals.json: sha256:d53433e89f406507622f3669e90d20d1232f903ecad69dd1adb4696686f7a85d
-  .claude/skills/verifying-auth-in-browser/SKILL.md: sha256:cab6b2409c55873a281b0f5fdb04d2e9b44d5c3ce8e65efb6c1edf51d4cc6c36
+  .claude/skills/verifying-auth-in-browser/SKILL.md: sha256:07bfc2f93f130ca656b24d3f52e28fbe2b8f4f0fedb31d1edc0be7efd7ddc90a
   .claude/skills/verifying-auth-in-browser/scripts/authentik_token.py: sha256:3c6240cc0c9d3a8d655eb3d0b4abd7fd06ec27a1b302ff3a1e8e80f4a8ad2e6a
   .claude/skills/verifying-auth-in-browser/scripts/ui_login.cjs: sha256:90348fff1ef74738968df6a28ba24104a52bfbf8fb8b8d986a46c6a8c2f664f2

@@ -19,6 +19,8 @@ jobs:
       cancel-in-progress: false
     outputs:
       matrix: ${{ steps.set-apps-matrix.outputs.json }}
+      # Version of the shared workflow, empty when the release does not hold it.
+      workflow: ${{ steps.set-apps-matrix.outputs.workflow }}
     permissions:
       contents: read
     steps:
@@ -126,13 +128,61 @@ jobs:
             fail "Released app(s) without a deploy.json:${missing_deploy}. Add one or drop the app from the release."
           fi
 
-          # Only apps live here, so a release that matches none of them is a defect.
+          # The shared workflow is released as a tag: no image, nothing to deploy.
+          workflow_json=actions/knowledge-base-actions/package.json
+          if [ ! -f "$workflow_json" ]; then
+            fail "${workflow_json} not found. The repository layout changed - fix this workflow."
+          fi
+          workflow=$(echo "$packages" \
+            | jq -r --arg n "$(jq -r '.name' "$workflow_json")" '.[] | select(.name == $n) | .version')
+          echo "workflow=$workflow" >> "$GITHUB_OUTPUT"
+
+          # Nothing else is released from here, so a release that matches none of them is a defect.
           if [ "$include" = "[]" ]; then
-            fail "The released packages match no app under apis/, mcp/ or ui/: ${packages}"
+            if [ -z "$workflow" ]; then
+              fail "The released packages match no app under apis/, mcp/ or ui/ and not the shared workflow: ${packages}"
+            fi
+            echo "::notice title=Release::Only the shared workflow was released. Nothing to deploy."
+            echo "json={}" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
           echo "::notice title=Deploying::$(echo "$include" | jq -r '[.[] | "\(.path)@\(.version)"] | join(", ")')"
           echo "json={\"include\":$include}" >> "$GITHUB_OUTPUT"
+
+  # Knowledge bases call the shared workflow by its major tag, so moving that tag is its deployment.
+  move-workflow-tag:
+    name: Move the major tag to knowledge-base-actions ${{ needs.release.outputs.workflow }}
+    needs:
+      - release
+    if: ${{ needs.release.outputs.workflow != '' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.release.outputs.workflow }}
+    steps:
+      - name: Checkout the released commit
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/knowledge-base-actions@${{ env.VERSION }}
+      # The commands of GitHub's guide for the versions of an action.
+      - name: Move the tag
+        run: |
+          major="v${VERSION%%.*}"
+          # Releases wait for approval side by side, so an older one can be approved after a newer one.
+          tags=$(git ls-remote --refs --tags origin "knowledge-base-actions@${VERSION%%.*}.*")
+          newest=$(cut -d @ -f 2 <<<"$tags" | sort -V | tail -n 1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "::notice title=Tag not moved::$major stays where it is, because $newest is newer than $VERSION"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -fa "$major" -m "knowledge-base-actions@${VERSION}"
+          git push origin "$major" --force
+
   build-app-images:
     name: Publish ${{ matrix.path }} ${{ matrix.version }}
     needs:

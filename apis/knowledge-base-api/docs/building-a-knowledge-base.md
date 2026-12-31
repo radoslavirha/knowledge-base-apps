@@ -210,17 +210,18 @@ folder are then not indexed.
 ## Mirror (optional)
 
 A folder of read-only copies of other repositories' docs, so assistants know them without access
-to the code. The API only reads it and refuses writes there; something else fills it. One way: a
-CI workflow in the knowledge base repo that copies the chosen docs into `mirror/<repo>/`, started
-by those repos when their docs change, and nightly as a safety net. Never edit it by hand.
+to the code. The API only reads it and refuses writes there; something else fills it. The
+[shared workflow](../../../actions/knowledge-base-actions/README.md#mirror) of this repository does:
+it copies the chosen docs into `mirror/<repo>/`, started by those repos when their docs change, and
+nightly as a safety net. Never edit it by hand.
 
-`mirror.root` in `kb.yaml` names the folder. The API ignores `mirror.sources`: a workflow of your
-own can keep its list of repositories and git pathspecs there, changelogs included:
+`mirror.root` in `kb.yaml` names the folder. The API ignores `mirror.sources`, the workflow's list of
+repositories and git pathspecs, changelogs included:
 
 ```yaml
 mirror:
   root: mirror/
-  sources:                   # read by your workflow, not by the API
+  sources:                   # read by the workflow, not by the API
     - repo: my-service
       paths:
         - "README.md"
@@ -229,6 +230,12 @@ mirror:
         - ":(glob)apis/*/CHANGELOG.md"
         - ":(glob)packages/*/CHANGELOG.md"
 ```
+
+## Roadmap (optional)
+
+The same workflow writes a page with what can start and what waits for what, from the frontmatter of
+your notes. The API does not read its block `roadmap` in `kb.yaml`: see
+[Roadmap](../../../actions/knowledge-base-actions/README.md#roadmap).
 
 ## Skills (optional)
 

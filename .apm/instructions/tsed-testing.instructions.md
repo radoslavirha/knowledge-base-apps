@@ -1,9 +1,12 @@
 ---
-description: "Ts.ED + Vitest testing conventions for this monorepo. Use when writing or reviewing unit/integration tests for the API and the MCP server: services, handlers, mappers, controllers, repositories."
-applyTo: "{apis,mcp}/**/*.spec.ts"
+description: "Ts.ED + Vitest testing conventions for this monorepo. Use when writing or reviewing tests for the API and the MCP server (services, handlers, mappers, controllers, repositories) or for the shared workflow under actions."
+applyTo: "{actions,apis,mcp}/**/*.spec.ts"
 ---
 
 # Ts.ED Testing Conventions
+
+The shared workflow under `actions/` has no Ts.ED: its specs create a class with `new`, and only the sections on
+Vitest imports and file naming hold for it.
 
 ## Vitest imports
 

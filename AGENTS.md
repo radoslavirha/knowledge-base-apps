@@ -7,8 +7,8 @@ tags: [tsed, ui, mcp, knowledge-base, local-dev]
 # AGENTS.md — AI Agent Instructions
 
 pnpm monorepo of three apps that index and serve markdown knowledge bases: a Ts.ED API (`apis/`), an MCP server (`mcp/`)
-and a React UI (`ui/`). TypeScript as ESM on Node.js 24, React 19 with Vite, Vitest, Changesets. The packages they share
-with other apps come from [`toolkit-hub`](https://github.com/radoslavirha/toolkit-hub).
+and a React UI (`ui/`). A fourth member is the GitHub workflow that knowledge bases call (`actions/`). TypeScript as ESM on
+Node.js 24, React 19 with Vite, Vitest, Changesets. The packages they share with other apps come from [`toolkit-hub`](https://github.com/radoslavirha/toolkit-hub).
 
 ## Where agent files live
 
@@ -31,7 +31,7 @@ into `.claude/`. For another target than `claude` it writes `.agents/` and `.git
 | `tsed-api` | Source of the API and the MCP server |
 | `react-ui` | Source of the UI |
 | `ui-design` | Components and stylesheets of the UI |
-| `tsed-testing` | Specs of the API and the MCP server |
+| `tsed-testing` | Specs of the API, the MCP server and the shared workflow |
 | `react-testing` | Specs of the UI |
 
 Each `CLAUDE.md` is the one line `@AGENTS.md`. The `AGENTS.md` of a member holds only what is special there.
@@ -55,6 +55,8 @@ patch releases itself; `renovate.json` says how. Other dependencies are bumped b
 - **What is wrong with one is fixed in `toolkit-hub`,** never with a copy or a workaround here.
 - **An update reaches production only with a changeset for the apps that use the package.** Renovate's pull requests have
   none, so a merged fix waits until somebody adds one. That includes a security fix in `auth` or `tsed-auth`.
+- **An update of `knowledge-base-links` gets a changeset for `knowledge-base-api` and `knowledge-base-actions`.** Released
+  for one alone, the API and the shared workflow resolve the same link differently.
 - **To try a change before its release,** build the package in `toolkit-hub`, run `pnpm pack` in its folder, and name the
   archive in `pnpm-workspace.yaml`, then `pnpm install`. Never commit it:
 
@@ -167,3 +169,5 @@ environment is then deploy work only, never a code change.
 - `.github/workflows/release.yaml` builds each app with a changeset into `ghcr.io/radoslavirha/<name>` and writes its image
   tag to the place in the `homelab` repository that the app's `deploy.json` names. The deployment waits for the owner's
   approval.
+- A changeset for `knowledge-base-actions` builds no image. After the same approval the major tag (`v1`) moves to the
+  release, and with it every knowledge base that calls the shared workflow.

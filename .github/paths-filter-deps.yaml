@@ -1,7 +1,8 @@
 ---
 # Root dependency files. A change here can affect every workspace member, so it
-# triggers one whole-workspace verify rather than the per-app matrix,
-# which keys off app directories and would match nothing.
+# triggers one whole-workspace verify and the two checks of the shared workflow,
+# rather than the per-member matrix, which keys off member directories and would
+# match nothing.
 deps:
   - pnpm-workspace.yaml
   - pnpm-lock.yaml

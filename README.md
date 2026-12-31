@@ -1,6 +1,6 @@
 ---
 type: repository
-description: "Indexes markdown knowledge bases kept in git and serves them over REST, over MCP and as a graph in the browser."
+description: "Indexes markdown knowledge bases kept in git and serves them over REST, over MCP and as a graph in the browser. A shared GitHub workflow mirrors docs into them and writes their roadmap."
 tags: [knowledge-base, tsed, mcp, ui]
 ---
 
@@ -13,6 +13,7 @@ graph in the browser. One deployment serves any number of knowledge bases.
 - [Setting it up](docs/setup.md): run the apps yourself
 - [Who talks to whom](docs/KNOWLEDGE.md): diagram and external systems
 - [Building a knowledge base](apis/knowledge-base-api/docs/building-a-knowledge-base.md): what a repository needs to be indexed
+- [Shared workflow](actions/knowledge-base-actions/README.md): mirrors the docs of other repositories and writes a roadmap
 - [Development](docs/README.md): install, run, build an image
 - [Contributing](.github/CONTRIBUTING.md)
 
