@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import { KnowledgeBaseConfig } from '../config/KnowledgeBaseConfig.ts';
 import { TestKnowledgeBase } from '../test/TestKnowledgeBase.ts';
-import { MirrorSettingsReader, type MirrorSettings } from './MirrorSettings.ts';
+import type { MirrorSettings } from './MirrorSettings.ts';
+import { MirrorSettingsReader } from './MirrorSettingsReader.ts';
 
 describe('MirrorSettingsReader', () => {
     let knowledgeBase: TestKnowledgeBase;

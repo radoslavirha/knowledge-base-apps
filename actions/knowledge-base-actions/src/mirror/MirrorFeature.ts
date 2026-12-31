@@ -2,7 +2,8 @@ import { join } from 'node:path';
 import { KnowledgeBaseConfig } from '../config/KnowledgeBaseConfig.ts';
 import { Mirror } from './Mirror.ts';
 import type { MirrorJob } from './MirrorJob.ts';
-import { MirrorSettingsReader, type MirrorSettings, type MirrorSource } from './MirrorSettings.ts';
+import type { MirrorSettings, MirrorSource } from './MirrorSettings.ts';
+import { MirrorSettingsReader } from './MirrorSettingsReader.ts';
 
 /** Mirrors the docs of other repositories into one knowledge base. */
 export class MirrorFeature {
