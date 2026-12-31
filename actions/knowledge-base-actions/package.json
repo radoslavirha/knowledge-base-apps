@@ -1,6 +1,6 @@
 {
   "name": "knowledge-base-actions",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Shared workflow for knowledge bases of markdown documents: mirrors docs of other repositories, writes a roadmap",
   "type": "module",
