@@ -1,0 +1,38 @@
+{
+  "name": "knowledge-base-actions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared workflow for knowledge bases of markdown documents: mirrors docs of other repositories, writes a roadmap",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "cleanup:all": "pnpm run cleanup:artifacts && pnpm run cleanup:modules",
+    "cleanup:artifacts": "rm -rf coverage",
+    "cleanup:modules": "rm -rf node_modules",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint --fix .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@radoslavirha/knowledge-base-links": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@radoslavirha/config-eslint": "catalog:",
+    "@radoslavirha/config-typescript": "catalog:",
+    "@radoslavirha/config-vitest": "catalog:",
+    "@types/mdast": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "tslib": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">= 24",
+    "pnpm": ">= 11.26"
+  }
+}

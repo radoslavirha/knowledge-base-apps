@@ -1,0 +1,72 @@
+---
+name: Run a feature
+description: Runs one command of the shared knowledge base workflow. It only reads settings and writes files
+
+inputs:
+  command:
+    description: mirror-sources, mirror or roadmap
+    required: true
+  path:
+    description: Checkout of the knowledge base
+    default: .
+  repos:
+    description: For mirror-sources, the repositories to mirror, separated by whitespace; all when empty
+    default: ''
+  repo:
+    description: For mirror, the source's name in kb.yaml
+    default: ''
+  source:
+    description: For mirror, the checkout of the source, with full history
+    default: ''
+  packages-token:
+    description: Token with read:packages, used to install the dependencies from GitHub Packages
+    default: ${{ github.token }}
+
+outputs:
+  sources:
+    description: From mirror-sources, the sources to mirror as a JSON list
+    value: ${{ steps.run.outputs.sources }}
+  folder:
+    description: From mirror, the folder it wrote
+    value: ${{ steps.run.outputs.folder }}
+  commit:
+    description: From mirror, the sha of the mirrored commit
+    value: ${{ steps.run.outputs.commit }}
+  page:
+    description: From roadmap, the page it wrote; empty when the feature is off
+    value: ${{ steps.run.outputs.page }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js v24
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        # The caller's package.json must not switch caching on.
+        package-manager-cache: false
+    # Both commands run in this repository, so that the package.json and the .npmrc of the caller have no say. An action that
+    # sets pnpm up would read them, and it would get into a job that can write to the knowledge base.
+    - name: Install dependencies
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH/../../.."
+        npm install --global --ignore-scripts pnpm@11
+        # Without --trust-lockfile pnpm asks the registry for every package of the lock file, those of the apps included,
+        # and fails on one that the token cannot read. CI has checked the lock file before the release.
+        pnpm install --frozen-lockfile --prod --ignore-scripts --trust-lockfile --filter knowledge-base-actions
+      env:
+        NODE_AUTH_TOKEN: ${{ inputs.packages-token }}
+        # pnpm puts the token in itself.
+        pnpm_config__auth: '{"https://npm.pkg.github.com":{"@":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
+    # Run from the caller's workspace, so that relative paths resolve against it.
+    - name: Run
+      id: run
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/../src/index.ts"
+      env:
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_REPOS: ${{ inputs.repos }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_SOURCE: ${{ inputs.source }}

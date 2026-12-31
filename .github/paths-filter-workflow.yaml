@@ -1,0 +1,5 @@
+---
+# The workflow that knowledge bases call, and the code it runs.
+workflow:
+  - .github/workflows/knowledge-base.yaml
+  - actions/knowledge-base-actions/**

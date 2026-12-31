@@ -16,6 +16,7 @@ on:
       - "README.md"
       - "AGENTS.md"
       - "docs/**/*.md"
+      - "actions/*/README.md"
       - "apis/*/README.md"
       - "mcp/*/README.md"
       - "ui/*/README.md"

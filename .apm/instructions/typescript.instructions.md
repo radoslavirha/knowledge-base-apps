@@ -1,11 +1,12 @@
 ---
-description: "TypeScript conventions for every member of this monorepo: ESM imports, classes instead of functions, one class per file, enums, guards from @radoslavirha/utils. Use when writing or reviewing any TypeScript under apis, mcp or ui."
-applyTo: "{apis,mcp,ui}/**/src/**/*.{ts,tsx}"
+description: "TypeScript conventions for every member of this monorepo: ESM imports, classes instead of functions, one class per file, enums, guards from @radoslavirha/utils. Use when writing or reviewing any TypeScript under actions, apis, mcp or ui."
+applyTo: "{actions,apis,mcp,ui}/**/src/**/*.{ts,tsx}"
 ---
 
 # TypeScript conventions
 
-- **ESM** imports with an explicit `.js` extension: `import { Foo } from './Foo.js'`.
+- **ESM** imports with an explicit `.js` extension: `import { Foo } from './Foo.js'`. Under `actions/` it is `.ts`,
+  because Node.js runs the source itself.
 - Every class member has a visibility modifier.
 - **Toolkit-hub before own logic.** Look for it in the `@radoslavirha/*` packages first, and load the package's skill.
 
@@ -34,6 +35,8 @@ providers.
 
 ## Enums
 
+Not under `actions/`, where Node.js cannot strip them: use a union of strings.
+
 One enum per file, `<Name>.enum.ts`. Members and the type are `PascalCase`, **values `UPPER_SNAKE_CASE`**:
 
 ```ts
@@ -51,7 +54,7 @@ export enum RunOutcome {
 
 ## Guards and helpers from `@radoslavirha/utils`
 
-Only for members with `@radoslavirha/utils` in their `package.json`. The UI has none and uses the raw checks.
+Only for members with `@radoslavirha/utils` in their `package.json`. The UI and the shared workflow have none and use the raw checks.
 
 No raw `=== undefined`, `=== null`, `typeof`, `Array.isArray`. The `using-utils` skill has the full table; most common:
 

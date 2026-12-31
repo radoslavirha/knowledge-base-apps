@@ -1,0 +1,124 @@
+---
+name: Knowledge base
+
+# Called by the workflow of a knowledge base, see actions/knowledge-base-actions/README.md.
+# kb.yaml switches the features on, the event decides which of them run.
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_call:
+    inputs:
+      reader-client-id:
+        description: Client ID of the GitHub App that reads the sources marked `private`
+        type: string
+        default: ''
+    secrets:
+      reader-private-key:
+        description: Private key of that App
+        required: false
+      packages-token:
+        description: Token with read:packages, when the caller's own token cannot install the dependencies
+        required: false
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+
+  mirror-sources:
+    name: Sources to mirror
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'repository_dispatch' && github.event.action == 'source-updated')
+    runs-on: ubuntu-latest
+    outputs:
+      sources: ${{ steps.list.outputs.sources }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: List the sources
+        id: list
+        uses: $/actions/knowledge-base-actions/run
+        with:
+          command: mirror-sources
+          repos: ${{ github.event.client_payload.repo || github.event.inputs.repos }}
+          packages-token: ${{ secrets.packages-token || github.token }}
+
+  mirror:
+    name: Mirror ${{ matrix.repo }}
+    needs: mirror-sources
+    if: needs.mirror-sources.outputs.sources != '[]'
+    runs-on: ubuntu-latest
+    # One push to the knowledge base at a time; one failing source does not stop the others.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.mirror-sources.outputs.sources) }}
+    # One queue per source and branch: a newer run supersedes a pending one for the same source.
+    concurrency:
+      group: knowledge-base-mirror-${{ matrix.repo }}-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      # The branch tip, not the commit that started the run: the jobs before this one have pushed.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Mint a read token for a private source
+        id: reader
+        if: matrix.private
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ inputs.reader-client-id }}
+          private-key: ${{ secrets.reader-private-key }}
+          repositories: ${{ matrix.repo }}
+          permission-contents: read
+      - name: Check out the source
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.repo }}
+          token: ${{ steps.reader.outputs.token || github.token }}
+          path: source
+          fetch-depth: 0
+      - name: Mirror the docs
+        id: mirror
+        uses: $/actions/knowledge-base-actions/run
+        with:
+          command: mirror
+          repo: ${{ matrix.repo }}
+          source: source
+          packages-token: ${{ secrets.packages-token || github.token }}
+      - name: Shorten the commit
+        id: commit
+        run: echo "sha=${SHA:0:7}" >> "$GITHUB_OUTPUT"
+        env:
+          SHA: ${{ steps.mirror.outputs.commit }}
+      - uses: $/actions/knowledge-base-actions/commit
+        with:
+          path: ${{ steps.mirror.outputs.folder }}
+          message: "mirror: sync ${{ matrix.repo }}@${{ steps.commit.outputs.sha }}"
+
+  roadmap:
+    name: Roadmap
+    if: contains(fromJSON('["push", "workflow_run", "workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    # One queue per branch: a newer run supersedes a pending one, because it reads the same branch tip.
+    concurrency:
+      group: knowledge-base-roadmap-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      # The branch tip, not the commit that started the run.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Write the roadmap
+        id: roadmap
+        uses: $/actions/knowledge-base-actions/run
+        with:
+          command: roadmap
+          packages-token: ${{ secrets.packages-token || github.token }}
+      - if: steps.roadmap.outputs.page != ''
+        uses: $/actions/knowledge-base-actions/commit
+        with:
+          path: ${{ steps.roadmap.outputs.page }}
+          message: "roadmap: update ${{ steps.roadmap.outputs.page }}"

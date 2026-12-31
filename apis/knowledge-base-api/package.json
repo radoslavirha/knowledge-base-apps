@@ -61,7 +61,7 @@
     "pg": "^8.23.1",
     "picomatch": "^4.0.7",
     "workerpool": "^10.0.3",
-    "yaml": "^2.9.1",
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -72,7 +72,7 @@
     "@radoslavirha/config-vitest": "catalog:",
     "@testcontainers/postgresql": "12.2.3",
     "@types/express": "catalog:express",
-    "@types/mdast": "^4.0.4",
+    "@types/mdast": "catalog:",
     "@types/multer": "catalog:express",
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
