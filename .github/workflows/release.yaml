@@ -173,7 +173,7 @@ jobs:
           major="v${VERSION%%.*}"
           # Releases wait for approval side by side, so an older one can be approved after a newer one.
           tags=$(git ls-remote --refs --tags origin "knowledge-base-actions@${VERSION%%.*}.*")
-          newest=$(sed 's/.*@//' <<<"$tags" | sort -V | tail -n 1)
+          newest=$(cut -d @ -f 2 <<<"$tags" | sort -V | tail -n 1)
           if [ "$newest" != "$VERSION" ]; then
             echo "::notice title=Tag not moved::$major stays where it is, because $newest is newer than $VERSION"
             exit 0
