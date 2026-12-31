@@ -172,7 +172,7 @@ Optional, recommended. Maps JSON Schemas to folders; the frontmatter of every no
 validate. A write that breaks them is refused. A hand push that breaks them is still indexed, and
 the finding is logged.
 
-The example has a [`.ok/config.yml`](../../../examples/handbook/.ok/config.yml) and two
+The example has a [`.ok/config.yml`](../../../examples/handbook/.ok/config.yml) and its
 [schemas](../../../examples/handbook/.ok/schemas/):
 
 - `contentRules.frontmatter.enabled` is off by default.
