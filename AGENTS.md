@@ -1,6 +1,6 @@
 ---
 type: agent-guide
-description: "How to work in this repository: its checks, shared packages, skills, configuration rules and versioning."
+description: "How to work in this repository: its checks, shared packages, skills, configuration rules and release."
 tags: [tsed, ui, mcp, knowledge-base, local-dev]
 ---
 
@@ -160,7 +160,10 @@ environment is then deploy work only, never a code change.
 - `tags`: lowercase kebab-case, capabilities (`auth`) and systems it talks to (`postgres`). Reuse a tag another doc has
 - `component`: the package or app name, only with `type: component`
 
-## Versioning
+## Versioning and release
 
-A change that ships gets a changeset. `pnpm changeset` is interactive; otherwise write `.changeset/<slug>.md` by hand:
-frontmatter `"<package name>": patch|minor|major`, then one line.
+- A change that ships gets a changeset. `pnpm changeset` is interactive; otherwise write `.changeset/<slug>.md` by hand:
+  frontmatter `"<package name>": patch|minor|major`, then one line.
+- `.github/workflows/release.yaml` builds each app with a changeset into `ghcr.io/radoslavirha/<name>` and writes its image
+  tag to the place in the `homelab` repository that the app's `deploy.json` names. The deployment waits for the owner's
+  approval.
