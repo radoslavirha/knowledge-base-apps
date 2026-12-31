@@ -1,0 +1,28 @@
+---
+name: Deploy APPs
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: 'JSON array of apps to deploy, e.g. [{"path":"apis/knowledge-base-api","version":"0.2.3"}]'
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Deploy
+        uses: ./.github/actions/deploy
+        with:
+          environment: production
+          packages: ${{ inputs.apps }}
+          homelab_pat: ${{ secrets.HOMELAB_PAT }}

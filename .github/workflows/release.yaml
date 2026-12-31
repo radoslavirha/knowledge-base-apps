@@ -1,0 +1,170 @@
+---
+name: Release APPs
+
+# yamllint disable-line rule:truthy
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  release:
+    name: Release APPs
+    runs-on: ubuntu-latest
+    # changesets/action commits through one fixed temp branch, so two runs at once
+    # break each other. Job level, so a deploy waiting for approval blocks nothing.
+    # Dropping a pending run is safe: the newest run sees every changeset on main.
+    concurrency:
+      group: release-apps
+      cancel-in-progress: false
+    outputs:
+      matrix: ${{ steps.set-apps-matrix.outputs.json }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Prepare repository
+        uses: ./.github/actions/prepare
+        with:
+          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      # Not GITHUB_TOKEN: its pushes start no CI, so the release pull request would
+      # wait forever for the required check `CI passed`. Pushes of the app do.
+      - name: Create release token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Create Release Pull Request and Publish
+        id: changesets
+        uses: changesets/action@v2
+        with:
+          pr-title: Release APPs
+          commit-message: Version APPs
+          version-script: pnpm changeset:version
+          publish-script: pnpm changeset:tag
+          github-token: ${{ steps.app-token.outputs.token }}
+      - name: Set APPs matrix
+        id: set-apps-matrix
+        shell: bash
+        env:
+          PUBLISHED: ${{ steps.changesets.outputs.published }}
+          HAS_CHANGESETS: ${{ steps.changesets.outputs.has-changesets }}
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
+        run: |
+          set -euo pipefail
+
+          fail() {
+            echo "::error title=Release guard::$*"
+            exit 1
+          }
+
+          # Guard the action's output contract itself. Every silent release so far was
+          # an output that had been renamed upstream and therefore read as empty, which
+          # is indistinguishable from "nothing to release" unless we check. An output we
+          # cannot read is a defect, not a no-op.
+          for name in PUBLISHED HAS_CHANGESETS; do
+            case "${!name}" in
+              true | false) ;;
+              *)
+                fail "changesets/action reported ${name}='${!name}', expected 'true' or 'false'." \
+                     "Its output contract changed - fix this workflow before releasing."
+                ;;
+            esac
+          done
+
+          # No publish happened: either a version PR was created/updated, or this push
+          # carried no changesets at all. Both are ordinary and must not fail.
+          if [ "$PUBLISHED" != "true" ]; then
+            if [ "$HAS_CHANGESETS" = "true" ]; then
+              echo "::notice title=Release::Changesets pending - version PR created or updated. Nothing to deploy."
+            else
+              echo "::notice title=Release::No changesets and nothing left to publish. Nothing to deploy."
+            fi
+            echo "json={}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # From here a release was published, so it has to yield something we can act on.
+          packages="$PUBLISHED_PACKAGES"
+          if ! echo "$packages" | jq -e 'type == "array" and length > 0' > /dev/null 2>&1; then
+            fail "A release was published but 'published-packages' is empty or malformed" \
+                 "('${packages}'). Refusing to skip the deploy."
+          fi
+          echo "::notice title=Released::$(echo "$packages" | jq -r '[.[] | "\(.name)@\(.version)"] | join(", ")')"
+
+          apps_seen=0
+          include="[]"
+          missing_deploy=""
+          for app_dir in apis mcp ui; do
+            for pkg_json in "${app_dir}"/*/package.json; do
+              [ -f "$pkg_json" ] || continue
+              apps_seen=$((apps_seen + 1))
+              dir=$(dirname "$pkg_json")
+              target=$(basename "$dir")
+              pkg_name=$(jq -r '.name' "$pkg_json")
+              version=$(echo "$packages" | jq -r --arg n "$pkg_name" '.[] | select(.name == $n) | .version')
+              [ -n "$version" ] || continue
+              if [ ! -f "${dir}/deploy.json" ]; then
+                missing_deploy="${missing_deploy} ${app_dir}/${target}"
+                continue
+              fi
+              include=$(echo "$include" | jq -c \
+                --arg p "${app_dir}/${target}" --arg v "$version" \
+                '. + [{"path": $p, "version": $v}]')
+            done
+          done
+
+          # apis/, mcp/ or ui/ moved and the matrix would quietly come out empty.
+          if [ "$apps_seen" -eq 0 ]; then
+            fail "No app package.json found under apis/, mcp/ or ui/. The repository layout changed - fix this workflow."
+          fi
+          if [ -n "$missing_deploy" ]; then
+            fail "Released app(s) without a deploy.json:${missing_deploy}. Add one or drop the app from the release."
+          fi
+
+          # Only apps live here, so a release that matches none of them is a defect.
+          if [ "$include" = "[]" ]; then
+            fail "The released packages match no app under apis/, mcp/ or ui/: ${packages}"
+          fi
+
+          echo "::notice title=Deploying::$(echo "$include" | jq -r '[.[] | "\(.path)@\(.version)"] | join(", ")')"
+          echo "json={\"include\":$include}" >> "$GITHUB_OUTPUT"
+  build-app-images:
+    name: Publish ${{ matrix.path }} ${{ matrix.version }}
+    needs:
+      - release
+    if: ${{ needs.release.outputs.matrix != '{}' }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix: ${{ fromJson(needs.release.outputs.matrix) }}
+    uses: ./.github/workflows/docker-build-app.yaml
+    secrets: inherit
+    with:
+      APP_PATH: ${{ matrix.path }}
+      PUBLISH: true
+
+  deploy-production:
+    name: Deploy to Production
+    needs:
+      - release
+      - build-app-images
+    if: ${{ needs.release.outputs.matrix != '{}' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Deploy
+        uses: ./.github/actions/deploy
+        with:
+          environment: production
+          packages: ${{ toJSON(fromJSON(needs.release.outputs.matrix).include) }}
+          homelab_pat: ${{ secrets.HOMELAB_PAT }}
