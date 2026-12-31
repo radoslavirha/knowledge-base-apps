@@ -197,5 +197,6 @@ INPUT_COMMAND=roadmap INPUT_PATH=example node src/index.ts
 ```
 
 A release is a changeset for `knowledge-base-actions`. It builds no image: after the owner's approval the major tag, such as
-`v1`, moves to the released commit, and every knowledge base that calls `@v1` gets it with its next run. What makes a caller
-change its workflow or its `kb.yaml` is a major version, which leaves `v1` where it is.
+`v1`, moves to the released commit, and every knowledge base that calls `@v1` gets it with its next run. An older release
+that is approved after a newer one leaves the tag alone. What makes a caller change its workflow or its `kb.yaml` is a major
+version, which leaves `v1` where it is.

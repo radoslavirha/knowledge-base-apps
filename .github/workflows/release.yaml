@@ -171,6 +171,13 @@ jobs:
       - name: Move the tag
         run: |
           major="v${VERSION%%.*}"
+          # Releases wait for approval side by side, so an older one can be approved after a newer one.
+          tags=$(git ls-remote --refs --tags origin "knowledge-base-actions@${VERSION%%.*}.*")
+          newest=$(sed 's/.*@//' <<<"$tags" | sort -V | tail -n 1)
+          if [ "$newest" != "$VERSION" ]; then
+            echo "::notice title=Tag not moved::$major stays where it is, because $newest is newer than $VERSION"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -fa "$major" -m "knowledge-base-actions@${VERSION}"
