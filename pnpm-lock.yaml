@@ -308,7 +308,7 @@ importers:
         specifier: 'catalog:'
         version: 0.12.1
       '@secretlint/core':
-        specifier: ^15.2.0
+        specifier: ^15.5.0
         version: 15.5.0(supports-color@5.5.0)
       '@tsed/ajv':
         specifier: catalog:tsed
