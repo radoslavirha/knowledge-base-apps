@@ -9,6 +9,8 @@ tags: [knowledge-base, tsed, mcp, ui]
 Search, read and write markdown knowledge bases that are kept in git repositories: over REST, from an MCP client, or as a
 graph in the browser. One deployment serves any number of knowledge bases.
 
+- [Overview](docs/overview.md): what the apps do together, in plain words
+- [Setting it up](docs/setup.md): run the apps yourself
 - [Who talks to whom](docs/KNOWLEDGE.md): diagram and external systems
 - [Building a knowledge base](apis/knowledge-base-api/docs/building-a-knowledge-base.md): what a repository needs to be indexed
 - [Shared workflow](actions/knowledge-base-actions/README.md): mirrors the docs of other repositories and writes a roadmap

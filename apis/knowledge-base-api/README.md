@@ -14,7 +14,7 @@ Indexes knowledge bases into Postgres — full-text (`tsvector`) and vectors (pg
 ## Consumed By
 
 - A person with a token from a client for calling APIs by hand
-- `knowledge-base-ui`, in production, with the signed-in person's token (from the UI's own Authentik client): `GET /knowledge-bases`, `GET /documents`, `GET /documents/facets` and `GET /documents/graph`. Its origin is the only one CORS allows
+- `knowledge-base-ui`, in production, with the signed-in person's token (from the UI's own Authentik client): `GET /knowledge-bases`, `GET /documents`, `GET /documents/facets` and `GET /documents/graph`. The API sends no CORS headers: [serve it from the UI's host](../../docs/setup.md#8-the-web-page)
 - The knowledge-base MCP server, with its own client-credentials token: search, read, and the write routes on behalf of its user
 - Later: a chat-UI retrieval filter, with its own Authentik client
 
