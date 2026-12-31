@@ -1,0 +1,39 @@
+---
+name: updating-docs
+description: Update an app's README.md, regenerate a CONFIGURATION.md, and keep the diagram in docs/KNOWLEDGE.md true. Use when a controller, service or configuration schema changed, a `@radoslavirha/*` update changed a schema, a CONFIGURATION.md snapshot test fails, or an app gained or lost a protocol or an external system.
+---
+
+# Update docs
+
+## CONFIGURATION.md is generated
+
+Every app has one, rendered from its Zod schema by `ConfigDocs.render` and pinned by a snapshot test. Never edit it by
+hand.
+
+```bash
+pnpm --filter ./<member-path> exec vitest run src/models/config/ConfigModel.spec.ts -u --coverage.enabled=false   # apis/, mcp/
+pnpm --filter ./<member-path> exec vitest run src/runtime/RuntimeConfig.spec.ts -u --coverage.enabled=false       # ui/
+```
+
+- An update of a `@radoslavirha/*` package can change the file of every app that uses it: regenerate all of them.
+- Descriptions come only from `.describe()` on the field; comments are invisible. An empty description is a field
+  without one.
+- A default set outside the field (in a `z.preprocess`, or by the code that reads the value) is invisible too: state it
+  in the description.
+- Rows of a schema that comes from a `@radoslavirha/*` package (`logger.*`, `auth.*`, `otel.*`) are fixed in toolkit-hub.
+
+## What an app README answers
+
+1. What it is for, and who uses it.
+2. How to call it: routes or topics, with the role each needs. For a UI: which API it calls.
+3. How to run it, or a link to its `DEVELOPMENT.md`.
+4. What surprises: limits, traps, and why something is the way it is.
+
+It links `CONFIGURATION.md` and adds only what a generated table cannot say, such as where a secret comes from or the
+order of a rollout. Check every route, role, port and command against the code; run a command before writing it down.
+Name no deployment's hosts, clients or instances. Frontmatter: root `AGENTS.md`, *Doc frontmatter*.
+
+## When docs/KNOWLEDGE.md changes
+
+Only when an app, a protocol or an external system is added or removed: then the diagram and the table of external
+dependencies both change. It holds nothing else. A new app is also a row in the root `README.md`.

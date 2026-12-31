@@ -1,0 +1,39 @@
+---
+name: Prepare repository
+description: Prepare repository for further actions
+inputs:
+  NODE_AUTH_TOKEN:
+    description: A Node auth token / GitHub token
+    required: true
+  TARGET_APP:
+    description: App path relative to repo root (e.g. apis/knowledge-base-api or ui/knowledge-base-ui)
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+    - name: Use pnpm 11
+      uses: pnpm/action-setup@v6
+      with:
+        version: 11
+    - name: Set up Node.js v24
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+        registry-url: https://npm.pkg.github.com/
+        scope: '@radoslavirha'
+    - name: Configure pnpm auth token
+      shell: bash
+      env:
+        NODE_AUTH_TOKEN: ${{ inputs.NODE_AUTH_TOKEN }}
+      run: pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
+    - name: Install ${{ inputs.TARGET_APP }} dependencies
+      if: "${{ inputs.TARGET_APP != '' }}"
+      run: pnpm install --frozen-lockfile --filter "./${{ inputs.TARGET_APP }}"
+      shell: bash
+    - name: Install dependencies
+      if: "${{ inputs.TARGET_APP == '' }}"
+      run: pnpm install --frozen-lockfile
+      shell: bash

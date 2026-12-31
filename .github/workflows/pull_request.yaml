@@ -1,0 +1,54 @@
+---
+name: Pull request
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  changes:
+    name: Check changes
+    runs-on: ubuntu-latest
+    # Required permissions
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      apps: ${{ steps.filter-apps.outputs.changes || '[]' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      # A merged pull request ran all of this on the same files. A direct push did not.
+      - name: Check whether a pull request already tested this
+        if: ${{ github.ref == 'refs/heads/main' }}
+        # An error of this step only means that the checks run.
+        continue-on-error: true
+        uses: fkirc/skip-duplicate-actions@v5.3.3
+        id: already
+      - name: 📂 Detect changed apps
+        if: ${{ steps.already.outputs.should_skip != 'true' }}
+        uses: dorny/paths-filter@v4
+        id: filter-apps
+        with:
+          filters: .github/paths-filter-apps.yaml
+
+  build-app-images:
+    name: Build ${{ matrix.app }} docker image
+    needs: changes
+    if: ${{ needs.changes.outputs.apps != '[]' }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    uses: ./.github/workflows/docker-build-app.yaml
+    secrets: inherit
+    with:
+      APP_PATH: ${{ matrix.app }}
+      PUBLISH: false

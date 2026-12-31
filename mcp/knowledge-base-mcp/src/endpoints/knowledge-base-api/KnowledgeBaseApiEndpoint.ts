@@ -50,7 +50,7 @@ const ON_BEHALF_OF_HEADER = 'On-Behalf-Of';
  * cached until the API answers `401`, then fetched again and the call retried once. With
  * 10-minute tokens that is one refused call per token lifetime, and no refresh code here.
  *
- * @see https://github.com/radoslavirha/homelab-apps/blob/main/apis/knowledge-base-api/README.md
+ * @see https://github.com/radoslavirha/knowledge-base-apps/blob/main/apis/knowledge-base-api/README.md
  */
 @Service()
 @Scope(ProviderScope.SINGLETON)
