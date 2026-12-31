@@ -1,5 +1,11 @@
 # knowledge-base-ui
 
+## 0.9.6
+
+### Patch Changes
+
+- [#3](https://github.com/radoslavirha/knowledge-base-apps/pull/3) [`6462459`](https://github.com/radoslavirha/knowledge-base-apps/commit/6462459a52d3990a6268cf0776278a9877578e10) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Released from a repository of its own, `knowledge-base-apps`. Nothing changes in how the app works.
+
 ## 0.9.5
 
 ### Patch Changes
