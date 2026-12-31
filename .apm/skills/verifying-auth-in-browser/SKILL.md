@@ -32,10 +32,10 @@ cannot run it, say which specific thing is unverified and why — never let it r
 
 ## Who signs in
 
-An Authentik test user, for every check below: **`claude`** on the operator's machine,
-**`claude-cloud`** in a Claude Code cloud session. The `claude-e2e` helper (`~/.local/bin/claude-e2e`)
-picks the user and hands its password and TOTP secret to **one** child process as `E2E_USERNAME`,
-`E2E_PASSWORD` and `E2E_TOTP_SECRET`, with the identity provider's address as `E2E_IDP_URL`:
+The Authentik test user **`claude`**, for every check below, and only on the operator's machine. A cloud session
+cannot sign in to this UI: its test user has no access to the client. Say there that the login is unverified. The
+`claude-e2e` helper (`~/.local/bin/claude-e2e`) hands the user's password and TOTP secret to **one** child process as
+`E2E_USERNAME`, `E2E_PASSWORD` and `E2E_TOTP_SECRET`, with the identity provider's address as `E2E_IDP_URL`:
 
 ```bash
 claude-e2e run -- <cmd>
@@ -45,18 +45,14 @@ claude-e2e run -- <cmd>
   login happens inside `<cmd>`: `scripts/ui_login.cjs` or `scripts/authentik_token.py`, below.
 - **They go to `E2E_IDP_URL` only.** Both scripts stop when `auth.issuer` in the UI's `config.json` is
   on another host, so a wrong `<ui-base-url>` never receives them. Keep that check in a script of your own.
-- **Never print them.** No `env` or `printenv` under `claude-e2e run`. In a cloud session never
-  list the environment at all: every command there can read the credentials.
+- **Never print them.** No `env` or `printenv` under `claude-e2e run`.
 - **Log in once per run, then reuse** the saved browser session or the token. Authentik accepts each
   30-second TOTP time step once, so a second login inside the same window fails. Both scripts wait for
   a fresh window, which means a login takes up to 30 s.
 - **On a failure, stop.** Never loop a login: every failed attempt counts toward the reputation
   lockout, five of them lock that user out for 24 hours. A failed credential read means the credentials are
   not seeded or are locked; tell the operator.
-- **These apps are deployed to production only,** so a token of the UI's client is a production token. Only read,
-  unless the task says to change something.
-- **In a cloud session, only an app started there on `localhost`.** `claude-cloud` holds no role of anything
-  deployed, and a cloud session does not reach the deployed hosts.
+- **Treat every token as a production token.** Only read, unless the task says to change something.
 - The user's Authentik groups decide the `roles` in every token. A test that needs a role the user lacks
   is a request to the operator, not something to work around.
 
@@ -82,9 +78,9 @@ enrolment. Use the user the helper picks, or `claude-norole` for negative tests.
 pnpm --filter ./ui/knowledge-base-ui dev          # http://localhost:5175
 ```
 
-The UI's client has the callback of this address registered, so local development does the real flow against the
-real IdP: localhost is a secure context, PKCE is real, the token is the same token. If a login fails with
-`Invalid redirect URI`, `auth.redirectUri` in `public/config.json` is not exactly the registered address, port included.
+Local development does the real flow against the real IdP: localhost is a secure context, PKCE is real, the token is
+the same token. The IdP has to know this address as a callback. If a login fails with `Invalid redirect URI`,
+`auth.redirectUri` in `public/config.json` is not exactly the registered address, port included.
 
 `public/config.json` is not in git. Missing: copy `public/config.example.json` and set the `auth` block, whose keys are
 in the UI's `CONFIGURATION.md`. The dev server passes `/api` on to a local `knowledge-base-api`, or to the one
@@ -99,11 +95,6 @@ This repo has no Playwright dependency. Install it once outside the repo:
 npm install --prefix "$TMPDIR/pw" playwright
 "$TMPDIR/pw/node_modules/.bin/playwright" install chromium
 ```
-
-**In a cloud session** skip the second command: Playwright's download host is not on the default
-allowlist, and Chrome is already there. `CHROME_PATH` names it and `ui_login.cjs` uses it. Your own
-scripts have to pass it: `chromium.launch({ executablePath: process.env.CHROME_PATH })`. `TMPDIR` may
-be unset there: set it to a `mktemp -d` folder first.
 
 **Sign in once with the script, then start every page from the saved session.** Paths under
 `scripts/` are relative to this skill's directory:

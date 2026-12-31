@@ -45,9 +45,6 @@ jobs:
         run: pnpm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      # Apps and packages resolve sibling workspace packages through dist/.
-      - name: Build workspace
-        run: pnpm build
       - name: Check the regression test
         env:
           BASE_BRANCH: ${{ github.base_ref }}

@@ -102,12 +102,6 @@ spec_members=()
 while read -r member; do spec_members+=("$member"); done < <(
     for spec in "${specs[@]}"; do member_of "$spec"; done | sort -u
 )
-# Members are linked through dist/, so a reverted member that isn't also a
-# spec member has to be rebuilt for the specs to see the revert.
-rebuild=()
-while read -r member; do
-    if [[ " ${spec_members[*]} " != *" $member "* ]]; then rebuild+=("$member"); fi
-done < <(for entry in "${sources[@]}"; do member_of "${entry#* }"; done | sort -u)
 
 # Runs the changed specs per member; writes $tmp/<label>-<n>.json and .log.
 run_specs() {
@@ -157,12 +151,6 @@ restore() {
         fi
     done
 }
-rebuild_members() {
-    local member
-    if (( ${#rebuild[@]} > 0 )); then
-        for member in "${rebuild[@]}"; do pnpm --filter "./$member" build >/dev/null; done
-    fi
-}
 trap 'restore; if [[ -n "${DEBUG:-}" ]]; then echo "Reports kept in $tmp" >&2; else rm -rf "$tmp"; fi' EXIT
 
 for entry in "${sources[@]}"; do
@@ -178,14 +166,12 @@ for entry in "${sources[@]}"; do
         git show "$BASE:$path" > "$path"
     fi
 done
-rebuild_members
 
 run_specs without
 tests=$(failed_tests without)
 loads=$(failed_loads without)
 
 restore
-rebuild_members
 
 # --- 4. Verdict ---------------------------------------------------------------
 if [[ -n "$tests" ]]; then

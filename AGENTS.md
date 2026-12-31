@@ -1,6 +1,6 @@
 ---
 type: agent-guide
-description: "How to work in this repository: its checks, shared packages, skills, configuration rules and release."
+description: "How to work in this repository: its checks, shared packages, skills, configuration rules and versioning."
 tags: [tsed, ui, mcp, knowledge-base, local-dev]
 ---
 
