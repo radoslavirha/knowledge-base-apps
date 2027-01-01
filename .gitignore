@@ -1,7 +1,9 @@
 **/coverage
+**/.vitest
 **/dist
 **/dist-validator
 **/node_modules
+.turbo
 **/.DS_Store
 **/.npmrc
 !.npmrc

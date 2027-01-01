@@ -59,6 +59,9 @@ runs:
         NODE_AUTH_TOKEN: ${{ inputs.packages-token }}
         # pnpm puts the token in itself.
         pnpm_config__auth: '{"https://npm.pkg.github.com":{"@":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
+        # Stay with the pnpm installed above. Else it fetches the version that `packageManager` names, looks for it on GitHub
+        # Packages because of the line above, and pnpm 11.26 would not put the token in.
+        pnpm_config_pm_on_fail: ignore
     # Run from the caller's workspace, so that relative paths resolve against it.
     - name: Run
       id: run

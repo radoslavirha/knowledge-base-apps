@@ -7,13 +7,15 @@
   "scripts": {
     "build": "tsc --noEmit && tsdown",
     "cleanup:all": "pnpm run cleanup:artifacts && pnpm run cleanup:modules",
-    "cleanup:artifacts": "rm -rf coverage dist",
+    "cleanup:artifacts": "rm -rf .vitest coverage dist",
     "cleanup:modules": "rm -rf node_modules",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint --fix .",
     "start": "nodemon src/index.ts",
     "start:prod": "node --import /home/app/dist/otel/instrument.js dist/index.js",
     "test": "vitest run",
+    "test:join": "vitest run --merge-reports",
+    "test:part": "vitest run --reporter=default --reporter=blob --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.statements=0 --coverage.thresholds.branches=0",
     "test:watch": "vitest"
   },
   "dependencies": {

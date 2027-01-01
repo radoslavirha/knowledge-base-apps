@@ -52,6 +52,7 @@ deploy.json       @radoslavirha
 *config*          @radoslavirha
 *Config*          @radoslavirha
 *Schema.ts        @radoslavirha
+turbo.json*       @radoslavirha
 
 # Prose breaks nothing, except what agents are told
 *.md

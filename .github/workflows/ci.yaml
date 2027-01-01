@@ -11,104 +11,141 @@ on:
       - 'changesets-ghcommit-temp/**'
   workflow_dispatch:
 
+# A newer push to a branch cancels the older run. Runs on main never cancel each other.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
 
-  changes:
-    name: Check changes
+  # A merged pull request ran all of this on the same files. A direct push did not.
+  already-tested:
+    name: Check whether a pull request already tested this
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    # Required permissions
     permissions:
       actions: read
-      contents: read
-      pull-requests: read
     outputs:
-      members: ${{ steps.filter-members.outputs.changes || '[]' }}
-      deps: ${{ steps.filter-deps.outputs.deps }}
-      workflow: ${{ steps.filter-workflow.outputs.workflow }}
-      tested: ${{ steps.already.outputs.should_skip }}
+      tested: ${{ steps.check.outputs.should_skip }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-      # A merged pull request ran all of this on the same files. A direct push did not.
-      - name: Check whether a pull request already tested this
-        if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Look for a passed run on the same files
+        id: check
         # An error of this step only means that the checks run.
         continue-on-error: true
         uses: fkirc/skip-duplicate-actions@v5.3.3
-        id: already
-      - name: 📂 Detect changed members
-        if: ${{ steps.already.outputs.should_skip != 'true' }}
-        uses: dorny/paths-filter@v4
-        id: filter-members
-        with:
-          filters: .github/paths-filter-members.yaml
-      - name: 📂 Detect changed root dependencies
-        if: ${{ steps.already.outputs.should_skip != 'true' }}
-        uses: dorny/paths-filter@v4
-        id: filter-deps
-        with:
-          filters: .github/paths-filter-deps.yaml
-      - name: 📂 Detect a changed shared workflow
-        if: ${{ steps.already.outputs.should_skip != 'true' }}
-        uses: dorny/paths-filter@v4
-        id: filter-workflow
-        with:
-          filters: .github/paths-filter-workflow.yaml
 
-  # A dependency bump touches only pnpm-workspace.yaml and pnpm-lock.yaml, which
-  # match no member filter above, so the matrix jobs all skip and the
-  # branch goes green without building anything. This is the job that actually
-  # exercises the new versions, and the one Renovate automerge waits on.
-  verify-workspace:
-    name: Verify workspace
-    needs: changes
+  # A branch checks the members it affects, a direct push to main all of them.
+  changes:
+    name: Check changes
+    # `!cancelled()`, here and in the jobs below: the check above is skipped on a branch, and a skipped job
+    # would otherwise skip all that come after it.
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.deps == 'true' }}
-    timeout-minutes: 45
+    outputs:
+      members: ${{ steps.select.outputs.members }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-      - name: Prepare repository
-        uses: ./.github/actions/prepare
         with:
+          fetch-depth: 0
+      - name: Select the members
+        id: select
+        uses: ./.github/actions/select-members
+        with:
+          TASKS: lint test
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
-      - name: Run verify
-        run: pnpm run verify
 
   # One job for all three: preparing the repository takes most of the time.
   check-member-code:
     name: Code check => ${{ matrix.member }}
     needs: changes
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.members != '[]' }}
     runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.members != '[]' }}
     strategy:
+      fail-fast: false
       matrix:
         member: ${{ fromJSON(needs.changes.outputs.members) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Prepare repository
-        id: prepare
         uses: ./.github/actions/prepare
         with:
-          TARGET_APP: ${{ matrix.member }}
+          # Not on main: a new branch would start from it, and a build takes only seconds here.
+          TURBO_CACHE: ${{ github.ref != 'refs/heads/main' && matrix.member || '' }}
           NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
-      - name: Run lint
-        run: pnpm --filter ./${{ matrix.member }} lint
-      # Build and tests also run after an error before them, so that one run shows all.
-      - name: Run build
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: pnpm --filter ./${{ matrix.member }} build
-      - name: Run tests
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: pnpm --filter ./${{ matrix.member }} test
+      # Tests also after a lint error, so that one run shows both.
+      - name: Build, lint and test
+        env:
+          MEMBER: ${{ matrix.member }}
+          # The tests of the API run in the jobs below.
+          TASKS: ${{ matrix.member == 'apis/knowledge-base-api' && 'build lint' || 'build lint test' }}
+        run: |
+          # shellcheck disable=SC2086
+          pnpm exec turbo run $TASKS --filter="./$MEMBER" --continue=dependencies-successful
+
+  # These tests take longer than all other checks together, so three jobs share them. Each has its own Postgres.
+  test-api:
+    name: Tests => apis/knowledge-base-api, part ${{ matrix.part }}
+    needs: changes
+    if: ${{ !cancelled() && contains(needs.changes.outputs.members, '"apis/knowledge-base-api"') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Prepare repository
+        uses: ./.github/actions/prepare
+        with:
+          TURBO_CACHE: ${{ github.ref != 'refs/heads/main' && format('apis/knowledge-base-api-part-{0}', matrix.part) || '' }}
+          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      - name: Run this part of the tests
+        env:
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: pnpm exec turbo run test:part --filter=./apis/knowledge-base-api -- --shard="$SHARD"
+      - name: Hand over the report
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-tests-${{ matrix.part }}
+          path: apis/knowledge-base-api/.vitest/blob
+          include-hidden-files: true
+          if-no-files-found: error
+          # A second attempt of the run uploads it again.
+          overwrite: true
+          retention-days: 1
+
+  # One part alone covers too little, so the limits count for all of them together.
+  check-api-coverage:
+    name: Coverage => apis/knowledge-base-api
+    needs: test-api
+    if: ${{ !cancelled() && needs.test-api.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Prepare repository
+        uses: ./.github/actions/prepare
+        with:
+          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      - name: Collect the reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: api-tests-*
+          path: apis/knowledge-base-api/.vitest/blob
+          merge-multiple: true
+      - name: Join them and check the coverage
+        run: pnpm --filter ./apis/knowledge-base-api test:join
 
   # Runs the features as a knowledge base gets them, installed with the token of the run.
   check-sample-knowledge-base:
     name: Sample knowledge base
     needs: changes
     runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.workflow == 'true' || needs.changes.outputs.deps == 'true' }}
+    if: ${{ !cancelled() && contains(needs.changes.outputs.members, '"actions/knowledge-base-actions"') }}
     permissions:
       contents: read
       packages: read
@@ -153,7 +190,7 @@ jobs:
   call-shared-workflow:
     name: Shared workflow
     needs: changes
-    if: ${{ needs.changes.outputs.workflow == 'true' || needs.changes.outputs.deps == 'true' }}
+    if: ${{ !cancelled() && contains(needs.changes.outputs.members, '"actions/knowledge-base-actions"') }}
     permissions:
       contents: write
       packages: read
@@ -161,9 +198,9 @@ jobs:
 
   lint-dockerfile:
     name: Dockerfile lint
-    needs: changes
+    needs: already-tested
     runs-on: ubuntu-latest
-    if: ${{ needs.changes.outputs.tested != 'true' }}
+    if: ${{ !cancelled() && needs.already-tested.outputs.tested != 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -179,8 +216,9 @@ jobs:
     name: CI passed
     needs:
       - changes
-      - verify-workspace
       - check-member-code
+      - test-api
+      - check-api-coverage
       - check-sample-knowledge-base
       - call-shared-workflow
       - lint-dockerfile

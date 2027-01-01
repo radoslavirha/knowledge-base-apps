@@ -77,6 +77,11 @@ patch releases itself; `renovate.json` says how. Other dependencies are bumped b
 | One test file | `pnpm --filter ./<member> exec vitest run src/<file>.spec.ts --coverage.enabled=false` |
 | Before a pull request | `pnpm verify`: lint, build and all tests. Needs Docker |
 
+- **`pnpm build`, `pnpm lint` and `pnpm test` in the root go through Turborepo.** Where neither a member nor anything it
+  depends on changed, it repeats the result from its cache. To run the tests again, use the command for one member.
+- **Turborepo compares the files of the member only, and hides environment variables.** A test that reads a file outside its
+  member needs it among the `inputs` in a `turbo.jsonc` of the member, and a variable belongs under `env`. Else
+  the result stays the old one. [What CI checks](docs/README.md#what-ci-checks) follows from the same files.
 - Without `--coverage.enabled=false` a single file fails on the coverage threshold although its tests pass.
 - **A bug fix needs a test that fails without it.** Prove it with `bash scripts/check-regression-test.sh`.
 - **`examples/handbook/` is checked twice:** the API's tests index it, and the CI job `Sample knowledge base` runs the shared

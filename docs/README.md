@@ -1,7 +1,7 @@
 ---
 type: guide
-description: "How to set the repository up on a local computer and build the Docker images of its apps."
-tags: [local-dev, deployment]
+description: "How to set the repository up on a local computer, what CI checks for a change, and how to build the Docker images of the apps."
+tags: [local-dev, ci, deployment]
 ---
 
 # Documentation
@@ -11,7 +11,8 @@ tags: [local-dev, deployment]
 ### Prerequisites
 
 - Node.js 24 or newer
-- pnpm 11.26 or newer. CI and the `Dockerfile` install 11
+- pnpm 11.26 or newer. It switches to the version in `packageManager` of the root `package.json` by itself, in CI and in
+  the image builds too
 - Docker, for the tests that start Postgres or nginx
 
 ### Getting started
@@ -34,6 +35,24 @@ pnpm install
 Start the API or the MCP server with `pnpm --filter ./<member> start`, the UI with `pnpm --filter ./<member> dev`. The first
 two read `config/localhost.json`, which Git ignores: write it first, its keys are in the app's `CONFIGURATION.md`. The UI
 reads `public/config.json`, which Git ignores too: copy `public/config.example.json` and put your hosts in.
+
+### What CI checks
+
+Turborepo decides it, by `turbo.jsonc` and the dependencies of the members. It finds a new member by itself, which only needs
+scripts with the names `build`, `lint` and `test`.
+
+- **A push to a branch** builds, lints and tests each member that the branch affects, in a job of its own. That is a member
+  with a changed file, and every member that depends on it. A new version in the lock file counts for the members that
+  use it. READMEs, changelogs, files for agents, `docs/` and `deploy.json` of a member do not count. Three jobs share the
+  tests of `knowledge-base-api`, and one more joins their reports and checks the coverage.
+- **A pull request** also builds the image of each affected app, without publishing it. A change of the `Dockerfile` builds
+  all images and checks no member.
+- **Everything** is checked and built when the change could affect any member: the `package.json` or `.npmrc` in the root,
+  `turbo.jsonc`, a setting in `pnpm-workspace.yaml`, the workflow `CI` and the actions it prepares and selects with.
+- **CI passed** is the only required check. It is red when a job of `CI` is, and does not wait for the images.
+
+A second push takes the results of what it did not touch from the cache. A result from there counts like a run. It does not
+notice a container image that changed behind the same tag.
 
 ## Docker
 
@@ -70,8 +89,8 @@ configuration file and exits. The container stops at start without its configura
 - The validator stage is named `<ui>-config-validator`: `docker-build-app.yaml` finds it by that name.
 - To look into a running pod without a shell: `kubectl exec <pod> -- /nodejs/bin/node -e '…'`. The path is needed because `node` is not on `PATH`.
 
-Nothing checks this in CI on purpose: one Dockerfile does not justify a build step that can fail for its own reasons on every
-pull request. After touching a rule, look into the image yourself:
+No job checks these rules, on purpose: a pull request only shows that the images build. After touching a rule, look into
+the image yourself:
 
 ```sh
 docker inspect <app>:check --format '{{.Config.User}}'    # 65532, UI 101

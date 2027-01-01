@@ -1,6 +1,0 @@
----
-# The workflow that knowledge bases call, the code it runs, and the example that CI runs it on.
-workflow:
-  - .github/workflows/knowledge-base.yaml
-  - actions/knowledge-base-actions/**
-  - examples/**
