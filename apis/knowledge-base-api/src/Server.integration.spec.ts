@@ -2,11 +2,13 @@ import { HealthCheckService } from '@radoslavirha/tsed-health';
 import { HttpProviderService } from '@radoslavirha/tsed-http-provider';
 import { PlatformTest } from '@tsed/platform-http/testing';
 import SuperTest from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { OllamaEndpoint } from './endpoints/ollama/OllamaEndpoint.js';
 import { ExternalApi } from './models/config/ExternalApi.enum.js';
+import { RunOutcome } from './models/RunOutcome.enum.js';
 import { Server } from './Server.js';
 import { ConfigService } from './services/ConfigService.js';
+import { FrontmatterRulesService } from './services/FrontmatterRulesService.js';
 import { IndexingLoopService } from './services/IndexingLoopService.js';
 import { ParserProcessService } from './services/ParserProcessService.js';
 import { PostgresService } from './storage/postgres/PostgresService.js';
@@ -14,6 +16,7 @@ import { LocalApiKeyAuth } from './test/LocalApiKeyAuth.js';
 import { API_ROLES } from './test/roles.js';
 import { TestFakes } from './test/TestFakes.js';
 import { TestServers, type WritableServer } from './test/TestServers.js';
+import { TestTokens } from './test/TestTokens.js';
 import { FakeOllamaEndpoint } from './test/FakeOllamaEndpoint.js';
 import { UNAUTHENTICATED_SUBJECT, UNAUTHENTICATED_SUBJECT_HEADER, UnauthenticatedAuth } from './test/UnauthenticatedAuth.js';
 
@@ -287,6 +290,66 @@ describe('Server — under a local-api-key IDP entry', () => {
 
         expect(response.status).toBe(200);
         expect(server.github.commits[0].message).toContain('On-behalf-of: akadmin');
+    });
+});
+
+describe('Server on the example knowledge base', () => {
+    const EXAMPLE = new URL('../../../examples/handbook/', import.meta.url);
+    const KB = { kb: 'development' };
+
+    let server: WritableServer;
+    let findings: MockInstance<FrontmatterRulesService['findings']>;
+
+    const get = async (path: string, query: Record<string, string> = {}): Promise<SuperTest.Response> =>
+        server.request.get(path).query(query).set('Authorization', `Bearer ${await TestTokens.reader()}`);
+
+    beforeEach(async () => {
+        findings = vi.spyOn(FrontmatterRulesService.prototype, 'findings');
+        server = await TestServers.indexedFolder(EXAMPLE);
+    });
+    afterEach(PlatformTest.reset);
+    afterEach(vi.restoreAllMocks);
+
+    it('indexes it, and loads its rules', async () => {
+        expect.assertions(4);
+
+        const { lastRun, rules } = (await get('/status')).body.knowledgeBases[0];
+
+        expect(lastRun).toMatchObject({ outcome: RunOutcome.Success, error: null });
+        expect(rules).toMatchObject({ config: true, enabled: true, errors: [] });
+        expect(rules.mappings).not.toEqual([]);
+        expect(rules.mappings.filter((mapping: { enabled: boolean; loaded: boolean }) => !mapping.enabled || !mapping.loaded)).toEqual([]);
+    });
+
+    it('finds no broken rule and no dead link in its documents', async () => {
+        expect.assertions(4);
+
+        const { nodes } = (await get('/documents/graph')).body;
+
+        expect(findings).toHaveBeenCalled();
+        expect(findings.mock.results.flatMap((result) => result.value)).toEqual([]);
+        expect(nodes).not.toEqual([]);
+        expect(nodes.filter((node: { kind: string }) => node.kind === 'missing')).toEqual([]);
+    });
+
+    it('leaves its drafts out', async () => {
+        expect.assertions(3);
+
+        const paths = (await get('/documents/list', KB)).body.documents.map((document: { path: string }) => document.path);
+
+        expect([...server.github.files.keys()].some((path) => path.startsWith('content/drafts/'))).toBe(true);
+        expect(paths).toContain('content/rules/order-limit.md');
+        expect(paths.filter((path: string) => path.startsWith('content/drafts/'))).toEqual([]);
+    });
+
+    it('serves its conventions, its skill and what depends on a document', async () => {
+        expect.assertions(3);
+
+        const { dependents } = (await get('/documents/impact', { ...KB, id: 'content/rules/order-limit.md' })).body;
+
+        expect((await get('/conventions', KB)).body).toMatchObject({ id: 'handbook', path: 'README.md' });
+        expect((await get('/skills', KB)).body.skills.map((skill: { name: string }) => skill.name)).toEqual(['writing-a-plan']);
+        expect(dependents.map((dependent: { id: string }) => dependent.id)).toEqual(['content/decisions/orders-ship-in-one-box.md']);
     });
 });
 

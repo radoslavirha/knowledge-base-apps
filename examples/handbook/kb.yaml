@@ -1,0 +1,28 @@
+id: handbook                   # what a link to this knowledge base names: kb:handbook/<path>
+layout: OKF                    # content/index.md names the version
+conventionsPath: README.md
+skillsPath: content/.agents/skills/
+exclude: [content/drafts/]
+links:
+  exclude: ["**/CHANGELOG.md"]
+impact:
+  keys: [dependsOn]            # the frontmatter key that names dependencies
+mirror:
+  root: mirror/
+  sources:                     # repositories of the account that owns this one
+    - repo: knowledge-base-apps
+      paths:
+        - README.md
+        - ":(glob)docs/**/*.md"
+        - ":(glob)apis/*/CHANGELOG.md"
+roadmap:
+  output: content/roadmap.md
+  frontmatter:                 # written at the top of the page
+    type: overview
+  waitsFor: after              # the frontmatter key that names documents
+  startWhen: condition         # the frontmatter key that holds a condition
+  stage:
+    key: phase                 # the frontmatter key that holds a document's stage
+    running: [building]
+    finished: [shipped]
+    closed: [rejected]

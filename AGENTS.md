@@ -79,6 +79,8 @@ patch releases itself; `renovate.json` says how. Other dependencies are bumped b
 
 - Without `--coverage.enabled=false` a single file fails on the coverage threshold although its tests pass.
 - **A bug fix needs a test that fails without it.** Prove it with `bash scripts/check-regression-test.sh`.
+- **`examples/handbook/` is checked twice:** the API's tests index it, and the CI job `Sample knowledge base` runs the shared
+  workflow on it. After a change to it, [write its roadmap again](actions/knowledge-base-actions/README.md#development).
 - **A test run prints nothing but the reporter.** `silent: 'passed-only'` in each `vitest.config.ts` hides the log lines
   of passing tests. Any other warning (React `act()`, a library's notice) is fixed at its source. Vitest hides more when
   an agent runs it; to see everything: `env -u CLAUDECODE -u AI_AGENT pnpm vitest run --silent=false`.

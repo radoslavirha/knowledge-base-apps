@@ -3,6 +3,9 @@
 # Key is the full member path relative to repo root.
 # dorny/paths-filter outputs these paths verbatim in the 'changes' JSON array.
 actions/knowledge-base-actions: actions/knowledge-base-actions/**
-apis/knowledge-base-api: apis/knowledge-base-api/**
+# Its tests index the example.
+apis/knowledge-base-api:
+  - apis/knowledge-base-api/**
+  - examples/**
 mcp/knowledge-base-mcp: mcp/knowledge-base-mcp/**
 ui/knowledge-base-ui: ui/knowledge-base-ui/**
