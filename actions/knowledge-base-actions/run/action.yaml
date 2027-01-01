@@ -57,8 +57,9 @@ runs:
         pnpm install --frozen-lockfile --prod --ignore-scripts --trust-lockfile --filter knowledge-base-actions
       env:
         NODE_AUTH_TOKEN: ${{ inputs.packages-token }}
-        # pnpm puts the token in itself.
-        pnpm_config__auth: '{"https://npm.pkg.github.com":{"@":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
+        # pnpm puts the token in itself. It is bound to our scope: with `@`, which stands for the whole registry, pnpm looks
+        # there for other packages too, such as its own version that `packageManager` names.
+        pnpm_config__auth: '{"https://npm.pkg.github.com":{"@radoslavirha":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
     # Run from the caller's workspace, so that relative paths resolve against it.
     - name: Run
       id: run
