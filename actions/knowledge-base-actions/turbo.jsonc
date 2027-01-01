@@ -1,0 +1,11 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // Only the type check, it writes no files.
+    "build": { "outputs": [] },
+    // CI runs the features on the example, and calls the workflow, when this member is selected.
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/examples/**", "$TURBO_ROOT$/.github/workflows/knowledge-base.yaml"]
+    }
+  }
+}

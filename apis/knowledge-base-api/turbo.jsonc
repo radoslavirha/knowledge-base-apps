@@ -1,0 +1,7 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // The tests index the example.
+    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/examples/**"] }
+  }
+}

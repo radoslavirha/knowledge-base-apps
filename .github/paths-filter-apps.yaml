@@ -1,7 +1,0 @@
----
-# The apps that ship as an image, for pull_request.yaml. A new app also goes into paths-filter-members.yaml.
-# Key is the full app path relative to repo root.
-# dorny/paths-filter outputs these paths verbatim in the 'changes' JSON array.
-apis/knowledge-base-api: apis/knowledge-base-api/**
-mcp/knowledge-base-mcp: mcp/knowledge-base-mcp/**
-ui/knowledge-base-ui: ui/knowledge-base-ui/**
