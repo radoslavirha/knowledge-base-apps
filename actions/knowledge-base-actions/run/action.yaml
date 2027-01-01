@@ -51,7 +51,7 @@ runs:
       shell: bash
       run: |
         cd "$GITHUB_ACTION_PATH/../../.."
-        npm install --global --ignore-scripts pnpm@11
+        npm install --global --ignore-scripts pnpm@12
         # Without --trust-lockfile pnpm asks the registry for every package of the lock file, those of the apps included,
         # and fails on one that the token cannot read. CI has checked the lock file before the release.
         pnpm install --frozen-lockfile --prod --ignore-scripts --trust-lockfile --filter knowledge-base-actions
@@ -59,8 +59,8 @@ runs:
         NODE_AUTH_TOKEN: ${{ inputs.packages-token }}
         # pnpm puts the token in itself.
         pnpm_config__auth: '{"https://npm.pkg.github.com":{"@":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
-        # Stay with the pnpm installed above. Else it fetches the version that `packageManager` names, looks for it on GitHub
-        # Packages because of the line above, and pnpm 11.26 would not put the token in.
+        # Stay with the pnpm installed above. Else it fetches the version that `packageManager` names, and looks for it on GitHub
+        # Packages because of the line above, where there is no pnpm.
         pnpm_config_pm_on_fail: ignore
     # Run from the caller's workspace, so that relative paths resolve against it.
     - name: Run
