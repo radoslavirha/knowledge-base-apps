@@ -1,5 +1,11 @@
 # knowledge-base-actions
 
+## 1.1.1
+
+### Patch Changes
+
+- [#12](https://github.com/radoslavirha/knowledge-base-apps/pull/12) [`44a6f73`](https://github.com/radoslavirha/knowledge-base-apps/commit/44a6f73ee8fd7f3645f67ad43b8244f50c9239e1) Thanks [@radoslavirha](https://github.com/radoslavirha)! - The shared workflow installs its packages with pnpm 12
+
 ## 1.1.0
 
 ### Minor Changes
