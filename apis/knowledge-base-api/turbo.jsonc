@@ -1,7 +1,8 @@
 {
   "extends": ["//"],
   "tasks": {
-    // The tests index the example.
-    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/examples/**"] }
+    // The tests index the example. CI runs the second task, `pnpm test` the first: give both the same inputs.
+    "test": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/examples/**"] },
+    "test:part": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/examples/**"] }
   }
 }

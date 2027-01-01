@@ -79,7 +79,66 @@ jobs:
       - name: Build, lint and test
         env:
           MEMBER: ${{ matrix.member }}
-        run: pnpm exec turbo run build lint test --filter="./$MEMBER" --continue=dependencies-successful
+          # The tests of the API run in the jobs below.
+          TASKS: ${{ matrix.member == 'apis/knowledge-base-api' && 'build lint' || 'build lint test' }}
+        run: |
+          # shellcheck disable=SC2086
+          pnpm exec turbo run $TASKS --filter="./$MEMBER" --continue=dependencies-successful
+
+  # These tests take longer than all other checks together, so three jobs share them. Each has its own Postgres.
+  test-api:
+    name: Tests => apis/knowledge-base-api, part ${{ matrix.part }}
+    needs: changes
+    if: ${{ !cancelled() && contains(needs.changes.outputs.members, '"apis/knowledge-base-api"') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Prepare repository
+        uses: ./.github/actions/prepare
+        with:
+          TURBO_CACHE: ${{ github.ref != 'refs/heads/main' && format('apis/knowledge-base-api-part-{0}', matrix.part) || '' }}
+          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      - name: Run this part of the tests
+        env:
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: pnpm exec turbo run test:part --filter=./apis/knowledge-base-api -- --shard="$SHARD"
+      - name: Hand over the report
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-tests-${{ matrix.part }}
+          path: apis/knowledge-base-api/.vitest/blob
+          include-hidden-files: true
+          if-no-files-found: error
+          # A second attempt of the run uploads it again.
+          overwrite: true
+          retention-days: 1
+
+  # One part alone covers too little, so the limits count for all of them together.
+  check-api-coverage:
+    name: Coverage => apis/knowledge-base-api
+    needs: test-api
+    if: ${{ !cancelled() && needs.test-api.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Prepare repository
+        uses: ./.github/actions/prepare
+        with:
+          NODE_AUTH_TOKEN: ${{ secrets.TOOLKIT_HUB_PACKAGES }}
+      - name: Collect the reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: api-tests-*
+          path: apis/knowledge-base-api/.vitest/blob
+          merge-multiple: true
+      - name: Join them and check the coverage
+        run: pnpm --filter ./apis/knowledge-base-api test:join
 
   # Runs the features as a knowledge base gets them, installed with the token of the run.
   check-sample-knowledge-base:
@@ -158,6 +217,8 @@ jobs:
     needs:
       - changes
       - check-member-code
+      - test-api
+      - check-api-coverage
       - check-sample-knowledge-base
       - call-shared-workflow
       - lint-dockerfile

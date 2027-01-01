@@ -24,6 +24,12 @@
       "dependsOn": ["build"],
       "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"]
     },
+    // CI splits long tests with it: each part runs in a job of its own, and a last one joins their reports.
+    "test:part": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"],
+      "outputs": [".vitest/blob/**"]
+    },
     "lint": {
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md", "!AGENTS.md", "!CLAUDE.md", "!docs/**", "!deploy.json"]

@@ -43,7 +43,8 @@ scripts with the names `build`, `lint` and `test`.
 
 - **A push to a branch** builds, lints and tests each member that the branch affects, in a job of its own. That is a member
   with a changed file, and every member that depends on it. A new version in the lock file counts for the members that
-  use it. READMEs, changelogs, files for agents, `docs/` and `deploy.json` of a member do not count.
+  use it. READMEs, changelogs, files for agents, `docs/` and `deploy.json` of a member do not count. Three jobs share the
+  tests of `knowledge-base-api`, and one more joins their reports and checks the coverage.
 - **A pull request** also builds the image of each affected app, without publishing it. A change of the `Dockerfile` builds
   all images and checks no member.
 - **Everything** is checked and built when the change could affect any member: the `package.json` or `.npmrc` in the root,
