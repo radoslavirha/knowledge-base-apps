@@ -1,5 +1,11 @@
 # knowledge-base-actions
 
+## 1.1.2
+
+### Patch Changes
+
+- [#14](https://github.com/radoslavirha/knowledge-base-apps/pull/14) [`370074e`](https://github.com/radoslavirha/knowledge-base-apps/commit/370074eaccce284a9a27b48fa4521a4cb32df3d9) Thanks [@radoslavirha](https://github.com/radoslavirha)! - Update `@radoslavirha/knowledge-base-links` to 0.2.4. Its code is the same, and the API and the shared workflow stay on one version
+
 ## 1.1.1
 
 ### Patch Changes
